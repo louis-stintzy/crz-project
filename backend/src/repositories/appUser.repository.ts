@@ -14,6 +14,7 @@ const findAll = async (): Promise<AppUserDb[]> => {
       email,
       password_hash,
       picture_url,
+      picture_key,
       created_at,
       updated_at
     FROM app_user
@@ -31,6 +32,7 @@ const findById = async (id: AppUserId): Promise<AppUserDb | null> => {
       email,
       password_hash,
       picture_url,
+      picture_key,
       created_at,
       updated_at
     FROM app_user
@@ -49,6 +51,7 @@ const findByEmail = async (email: string): Promise<AppUserDb | null> => {
       email,
       password_hash,
       picture_url,
+      picture_key,
       created_at,
       updated_at
     FROM app_user
@@ -67,6 +70,7 @@ const findByPseudo = async (pseudo: string): Promise<AppUserDb | null> => {
       email,
       password_hash,
       picture_url,
+      picture_key,
       created_at,
       updated_at
     FROM app_user
@@ -94,6 +98,7 @@ const create = async (
       email,
       password_hash,
       picture_url,
+      picture_key,
       created_at,
       updated_at;
   `;
@@ -150,10 +155,36 @@ const updateById = async (
       email,
       password_hash,
       picture_url,
+      picture_key,
       created_at,
       updated_at;
   `;
   const result = await pool.query<AppUserDb>(query, values);
+  return result.rows[0] ?? null;
+};
+
+const updatePictureKey = async (
+  id: AppUserId,
+  pictureKey: string | null
+): Promise<AppUserDb | null> => {
+  const query = `
+    UPDATE app_user
+    SET
+      picture_key = $2,
+      updated_at = NOW()
+    WHERE id = $1
+    RETURNING
+      id,
+      pseudo,
+      email,
+      password_hash,
+      picture_url,
+      picture_key,
+      created_at,
+      updated_at;
+  `;
+
+  const result = await pool.query<AppUserDb>(query, [id, pictureKey]);
   return result.rows[0] ?? null;
 };
 
@@ -173,5 +204,6 @@ export const appUserRepository = {
   findByPseudo,
   create,
   updateById,
+  updatePictureKey,
   deleteById,
 };

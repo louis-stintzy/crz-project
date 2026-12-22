@@ -28,6 +28,7 @@ export interface AppUserDb {
   email: string;
   password_hash: string;
   picture_url: string | null;
+  picture_key: string | null;
   created_at: Date;
   updated_at: Date | null;
 }
