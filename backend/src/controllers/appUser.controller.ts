@@ -4,7 +4,9 @@ import {
   AppUserPublic,
   UpdateAppUserDTO,
 } from '../types/appUser.types';
+import { AppError } from '../errors/AppError';
 import { appUserService } from '../services/appUser.service';
+import { appUserPictureService } from '../services/appUserPicture.service';
 import { clearAccessTokenCookie } from '../utils/auth/cookie';
 
 // ----- Routes "self" `/api/v1/users/me` -----
@@ -18,6 +20,15 @@ const getMe: RequestHandler<unknown, AppUserPublic, unknown, unknown> = async (
   console.log('[GET] /api/v1/users/me');
   const currentUser = await appUserService.getById(req.user!.userId);
   res.status(200).json(currentUser);
+};
+
+const uploadMyPicture: RequestHandler = async (req, res) => {
+  if (!req.file) {
+    throw new AppError(400, 'A profile picture is required.');
+  }
+  console.log('[POST] /api/v1/users/me/picture');
+  await appUserPictureService.upload(req.user!.userId, req.file.buffer);
+  res.status(204).end();
 };
 
 const updateMe: RequestHandler<
@@ -95,6 +106,7 @@ const deleteById: RequestHandler<
 
 export const appUserController = {
   getMe,
+  uploadMyPicture,
   updateMe,
   deleteMe,
   getAll,

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { validateBody, validateParams } from '../../middlewares/validate';
+import { uploadProfilePicture } from '../../middlewares/uploadProfilePicture';
 import { appUserController } from '../../controllers/appUser.controller';
 import {
   appUserIdParamSchema,
@@ -13,6 +14,11 @@ appUserRoutes.use(checkAuth());
 
 // ----- Routes "self" -----
 appUserRoutes.get('/me', appUserController.getMe);
+appUserRoutes.post(
+  '/me/picture',
+  uploadProfilePicture,
+  appUserController.uploadMyPicture
+);
 appUserRoutes.patch(
   '/me',
   validateBody(updateAppUserSchema),
