@@ -1,4 +1,4 @@
-import { PutObjectCommand } from '@aws-sdk/client-s3';
+import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { s3Client } from '../../config/s3';
 import { env } from '../../config/env';
 
@@ -23,6 +23,16 @@ const uploadObject = async ({
   await s3Client.send(command);
 };
 
+const deleteObject = async (key: string): Promise<void> => {
+  const command = new DeleteObjectCommand({
+    Bucket: env.S3_BUCKET_NAME,
+    Key: key,
+  });
+
+  await s3Client.send(command);
+};
+
 export const s3Service = {
   uploadObject,
+  deleteObject,
 };

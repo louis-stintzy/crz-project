@@ -165,7 +165,8 @@ const updateById = async (
 
 const updatePictureKey = async (
   id: AppUserId,
-  pictureKey: string | null
+  pictureKey: string | null,
+  expectedPictureKey: string | null
 ): Promise<AppUserDb | null> => {
   const query = `
     UPDATE app_user
@@ -173,6 +174,7 @@ const updatePictureKey = async (
       picture_key = $2,
       updated_at = NOW()
     WHERE id = $1
+      AND picture_key IS NOT DISTINCT FROM $3
     RETURNING
       id,
       pseudo,
@@ -184,7 +186,12 @@ const updatePictureKey = async (
       updated_at;
   `;
 
-  const result = await pool.query<AppUserDb>(query, [id, pictureKey]);
+  const result = await pool.query<AppUserDb>(query, [
+    id,
+    pictureKey,
+    expectedPictureKey,
+  ]);
+
   return result.rows[0] ?? null;
 };
 
