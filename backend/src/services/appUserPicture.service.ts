@@ -38,6 +38,7 @@ const getPictureUrl = async (userId: AppUserId): Promise<ProfilePictureUrl> => {
 const upload = async (userId: AppUserId, input: Buffer): Promise<void> => {
   const user = await appUserRepository.findById(userId);
   if (!user) throw new NotFoundError('app_user', userId);
+
   const picture = await processProfilePicture(input);
   const key = `users/${userId}/profile/${randomUUID()}.webp`;
 
@@ -47,6 +48,7 @@ const upload = async (userId: AppUserId, input: Buffer): Promise<void> => {
     contentType: picture.contentType,
   });
 
+  // Update the database. If it fails, delete the newly uploaded object.
   try {
     const updatedUser = await appUserRepository.updatePictureKey(
       userId,
@@ -67,6 +69,16 @@ const upload = async (userId: AppUserId, input: Buffer): Promise<void> => {
     }
 
     throw error;
+  }
+
+  // The new picture is now referenced in the database.
+  // Delete the previous object if one existed.
+  if (user.picture_key) {
+    try {
+      await s3Service.deleteObject(user.picture_key);
+    } catch (cleanupError) {
+      console.error('Failed to delete previous profile picture:', cleanupError);
+    }
   }
 };
 
