@@ -1,6 +1,6 @@
 # Closet Manager — Roadmap
 
-> Document vivant du projet. Dernière mise à jour : 2026-11-25.
+> Document vivant du projet. Dernière mise à jour : 2026-12-23.
 >
 > **Source de vérité :** les lots déclarés « terminés » correspondent aux fonctionnalités présentes dans les PR fusionnées dans `dev`. Une fusion ne prouve pas, à elle seule, la validation complète en conditions réelles. Les vérifications et limites connues sont signalées séparément.
 >
@@ -58,7 +58,7 @@ Objectifs progressifs :
 | 6A — MUI : fondations | ✅ Fusionné | MUI/Emotion, police Roboto, ThemeProvider, CssBaseline et AppLayout | PR [#15](https://github.com/louis-stintzy/crz-project/pull/15) |
 | 6B — MUI : compte utilisateur | ✅ Fusionné | Login/Register/Profile, confirmation de suppression et Alert typées ; flux API préservés | PR [#16](https://github.com/louis-stintzy/crz-project/pull/16) |
 | 6C — MUI : gestion des placards | ✅ Fusionné | Liste, création, édition, suppression confirmée ; vérifications navigateur rapportées, sans preuve exhaustive des scénarios E2E/cascade SQL | PR [#17](https://github.com/louis-stintzy/crz-project/pull/17) |
-| 6D — Upload : photo de profil | 🔧 En préparation (6D.1) | S3 privé, clé persistée en SQL, URL présignée renouvelable, upload sécurisé et avatar disponible dans l'application | `feat/profile-picture-upload` — [architecture](./profile-picture-architecture.md) |
+| 6D — Upload : photo de profil | 🔧 En cours (backend 6D.2–6D.3 implémenté sur branche ; frontend 6D.4 prochain) | S3 privé, clé persistée en SQL, URL présignée renouvelable, upload sécurisé et avatar disponible dans l'application | `feat/profile-picture-upload` — [architecture](./profile-picture-architecture.md) |
 | 6E — MUI : harmonisation UI | Prévu | Navigation, états chargement/erreur/vide, responsive et cohérence visuelle | Branche à définir |
 | 7 — CRUD Clothing Item backend | Reporté | Remplacer le prototype en mémoire par le modèle SQL réel avec ownership hérité du placard | Branche à définir |
 | 8 — Clothing Item frontend | Prévu | Lister, ajouter, modifier, supprimer les vêtements d'un placard | Branche à définir |
@@ -71,20 +71,20 @@ Les sous-lots 6A à 6E sont des étapes pédagogiques distinctes : les travaux U
 
 ## Prochaine action concrète
 
-**Lot 6D — Photo de profil avec stockage Amazon S3**, sur la branche `feat/profile-picture-upload` dérivée de `dev`.
+**Lot 6D.4 — Frontend : intégration de la photo de profil et avatar global**, sur `feat/profile-picture-upload` (travail non encore fusionné dans `dev`). Le backend S3 et les endpoints de photos sont implémentés sur la branche ; les vérifications E2E complètes restent prévues pour 6D.5.
 
 La PR [#17](https://github.com/louis-stintzy/crz-project/pull/17) a été fusionnée dans `dev` le 25 novembre 2026 (commit de fusion `a66a327`). Le lot 6C contient désormais GET/POST/PATCH/DELETE côté React/MUI et l'intercepteur Axios stabilisé. Les tests complets de suppression en cascade et de contrôle d'accès sur deux comptes ne sont pas réputés acquis sans rapport de test explicite.
 
 **Décisions 6D.1 validées par l'utilisateur :** Amazon S3, objets privés, consultation via URL présignées, périmètre limité à la photo de profil. Redis n'est pas retenu. Le code devra permettre un avatar **visible en permanence** dans l'interface connectée (en-tête/AppLayout), ouvrant à terme un menu de compte ; il ne sera donc pas limité à `ProfilePage`. Document de référence : [profile-picture-architecture.md](./profile-picture-architecture.md).
 
 Découpage et critères de validation :
-1. **6D.1 — Architecture et stockage (en cours) :** documenter le contrat API et SQL, la politique de confidentialité, les règles d'expiration/renouvellement, les risques d'orphelins S3, les accès AWS et les tests. Préparer un bucket privé avec budget/alertes et identité IAM de moindre privilège. Pas d'upload codé à ce stade.
-2. **6D.2 — Backend : upload initial :** `multipart/form-data` avec `checkAuth()`, Multer avec limites, validation de contenu et normalisation d'image, `PutObject` via AWS SDK v3, nouvelle clé d'objet, persistance en base et tests API.
-3. **6D.3 — Backend : lecture et cycle de vie :** endpoint pour URL `GetObject` présignée et date d'expiration, remplacement/suppression avec nettoyage des objets S3, gestion des échecs partiels et suppression de compte. Une migration SQL est nécessaire pour les installations existantes.
-4. **6D.4 — Frontend : photo et avatar global :** sélection/aperçu/upload dans `ProfilePage`, consultation de l'URL depuis un composant partagé (en-tête), actualisation anticipée ou à la reprise de l'application avant expiration, invalidation au logout et après remplacement/suppression, fallback sur les initiales et menu de compte minimal ou ultérieur.
-5. **6D.5 — Validation :** scénarios 401/403/404, format/taille invalides, remplacement et suppression, URL expirée, multi-comptes, rafraîchissement de page, maintien de l'avatar visible, vérification S3/SQL, lint/build, documentation et review avant PR.
+1. **6D.1 — Architecture et stockage (réalisé sur branche) :** bucket S3 privé `crz-pictures-756790789735-eu-west-3-an`, politique IAM `CRZS3PicturesPolicy`, profil local AWS CLI `crz-dev`, décisions et documentation d'architecture.
+2. **6D.2 — Backend : upload initial (implémenté sur branche, test manuel positif) :** `POST /users/me/picture` avec `checkAuth()`, Multer (5 Mo), Sharp → WebP, S3 `PutObject`, migration `picture_key` appliquée à la base locale, persistance PostgreSQL. Vérifications négatives et E2E exhaustives en 6D.5.
+3. **6D.3 — Backend : lecture et cycle de vie (implémenté sur branche, vérifications finales reportées) :** `GET /users/me/picture-url` (URL présignée 15 min), remplacement, `DELETE /users/me/picture`, nettoyage best effort S3 après remplacement, retrait de photo ou suppression de compte ; mise à jour SQL conditionnelle. Cas d'erreurs partielles et récupérations durables suivis dans [issue #18](https://github.com/louis-stintzy/crz-project/issues/18).
+4. **6D.4 — Frontend : photo et avatar global (prochain travail) :** services HTTP typés (GET URL / POST multipart / DELETE), sélection/aperçu/upload/suppression dans `ProfilePage`, avatar global dans l'interface connectée, état partagé par session, rafraîchissement avant expiration et à la reprise, invalidation après upload/suppression/logout, fallback initiales. Conserver temporairement `pictureUrl` côté backend tant que l'ancien formulaire frontend n'est pas remplacé ; retirer ensuite ce champ des DTO, schémas, mapper et colonnes SQL par migration dédiée.
+5. **6D.5 — Validation et finition :** tests HTTP/endpoints avec frontend (401/403/404/409/413, types et tailles invalides, remplacement/suppression de photo et de compte, URL expirée, multi-comptes, retour d'onglet, cohérence S3/SQL), traitement adapté des erreurs partielles (messages HTTP ciblés, journalisation, cas S3/SQL), build/lint, documentation API/architecture et review Codex avant PR. Nettoyage durable des objets orphelins : [issue #18](https://github.com/louis-stintzy/crz-project/issues/18), obligatoire avant déploiement public mais non bloquant pour 6D.4.
 
-**Périmètre strict :** ne pas développer encore `clothing_picture`, les tenues, un cache Redis ou une infrastructure de tâches. Le formulaire actuel accepte une URL `pictureUrl` ; il faudra retirer cette entrée libre du PATCH utilisateur, décider du traitement des anciennes valeurs et exposer une URL de lecture éphémère séparée de la clé persistée.
+**Périmètre strict :** ne pas développer encore `clothing_picture`, les tenues, un cache Redis ou une infrastructure de tâches. Le formulaire actuel accepte toujours l'ancienne URL `pictureUrl` : retrait coordonné pendant/après 6D.4, puis migration SQL supprimant `picture_url` une fois les anciennes données traitées. Ne pas supprimer ce champ avant d'avoir mis à jour le frontend.
 
 ## Vérifications et dette technique
 
@@ -94,7 +94,8 @@ Découpage et critères de validation :
 - **Authorization admin :** les routes `/users` et `/users/:id` sont authentifiées mais pas encore restreintes à un rôle admin ; sécuriser avant exposition publique.
 - **Conflits PostgreSQL :** traiter de manière homogène les violations `23505` pour email/pseudo, y compris en accès concurrent.
 - **Session / sécurité :** revoir les options de cookie, CORS, CSRF et la politique de renouvellement des tokens avant déploiement. Ne pas interpréter le fonctionnement local comme une garantie de sécurité en production.
-- **Suppression en cascade :** confirmation UI implémentée ; la cascade SQL supprime des lignes en base mais jamais les objets S3. Prévoir le nettoyage lors des futurs uploads de vêtements et lors de la suppression de compte.
+- **Nettoyage S3 / erreurs partielles :** les photos de profil sont nettoyées en best effort lors des remplacements, suppressions de photo et suppressions de compte. Les échecs S3 après succès SQL peuvent laisser des objets orphelins ; [issue #18](https://github.com/louis-stintzy/crz-project/issues/18) suit le mécanisme de reprise, la réconciliation et les tests de panne, à traiter avant tout déploiement public. Revoir aussi la sémantique des erreurs 4xx/5xx pendant 6D.5.
+- **Suppression en cascade :** confirmation UI implémentée ; la cascade SQL supprime des lignes en base mais jamais les objets S3. Pour les futures images de vêtements, ajouter un nettoyage dédié ; ne pas supposer que la cascade SQL suffit.
 - **Frontend :** les formulaires MUI du compte et les Alert sont fusionnés via PR #16 ; une navigation par routes pourra être envisagée plus tard à la place des booléens de vues dans `App.tsx`.
 - **Vite :** exclure `.vite/` du suivi Git (cache local de préoptimisation des dépendances).
 - **Tests :** pas encore de suite automatisée significative pour ce backend ; prévoir progressivement tests de services/API et vérifications de non-régression.
@@ -105,7 +106,7 @@ Découpage et critères de validation :
 - Règles fonctionnelles des placards : nombre maximal, placard par défaut, comportement si le dernier placard est supprimé.
 - Catalogues de catégories et sous-catégories ; tags personnalisés et filtrage.
 - Données d'une tenue : sélection de plusieurs vêtements, recherche, multi-placards.
-- Upload photo de profil : décisions S3 privé + URL présignées + clé persistée validées ; préciser les droits IAM, le bucket, la migration des anciennes URL et le mécanisme de renouvellement de l'avatar global.
+- Upload photo de profil : bucket privé, droits IAM, clé persistée et URL présignée implémentés sur la branche 6D ; restent l'avatar global/renouvellement frontend, le retrait de `pictureUrl`, les tests d'erreurs et la stratégie de nettoyage durable (issue #18).
 - Réutilisation ultérieure de cette logique pour les photos de vêtements et les couvertures.
 - Stratégie de tests et éventuel déploiement public.
 
