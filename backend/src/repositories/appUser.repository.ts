@@ -195,13 +195,19 @@ const updatePictureKey = async (
   return result.rows[0] ?? null;
 };
 
-const deleteById = async (id: AppUserId): Promise<boolean> => {
+const deleteById = async (
+  id: AppUserId
+): Promise<{ pictureKey: string | null } | null> => {
   const query = `
     DELETE FROM app_user
     WHERE id = $1
+    RETURNING picture_key;
   `;
-  const result = await pool.query(query, [id]);
-  return result.rowCount === 1;
+
+  const result = await pool.query<{ picture_key: string | null }>(query, [id]);
+  const [deletedUser] = result.rows;
+
+  return deletedUser ? { pictureKey: deletedUser.picture_key } : null;
 };
 
 export const appUserRepository = {

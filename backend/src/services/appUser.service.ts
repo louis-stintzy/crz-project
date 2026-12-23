@@ -1,3 +1,4 @@
+import { s3Service } from './storage/s3.service';
 import { ConflictError, NotFoundError } from '../errors/AppError';
 import { mapAppUserDbToPublic } from '../mappers/appUser.mapper';
 import { appUserRepository } from '../repositories/appUser.repository';
@@ -67,9 +68,19 @@ const updateById = async (
 };
 
 const deleteById = async (id: AppUserId): Promise<void> => {
-  const hasDeletedUser = await appUserRepository.deleteById(id);
-  if (!hasDeletedUser) throw new NotFoundError('app_user', id);
-  return;
+  const deletedUser = await appUserRepository.deleteById(id);
+  if (!deletedUser) throw new NotFoundError('app_user', id);
+
+  if (!deletedUser.pictureKey) return;
+
+  try {
+    await s3Service.deleteObject(deletedUser.pictureKey);
+  } catch (cleanupError) {
+    console.error(
+      'Failed to delete profile picture after account deletion:',
+      cleanupError
+    );
+  }
 };
 
 export const appUserService = {
