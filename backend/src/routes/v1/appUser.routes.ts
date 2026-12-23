@@ -20,6 +20,8 @@ appUserRoutes.post(
   uploadProfilePicture,
   appUserController.uploadMyPicture
 );
+// ! If PostgreSQL succeeds but the S3 deletion fails, we log the error and still return a 204 status code; the SQL reference has been removed, but we cannot guarantee that the S3 file has been physically deleted.
+appUserRoutes.delete('/me/picture', appUserController.deleteMyPicture);
 appUserRoutes.patch(
   '/me',
   validateBody(updateAppUserSchema),

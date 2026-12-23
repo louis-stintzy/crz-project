@@ -82,7 +82,36 @@ const upload = async (userId: AppUserId, input: Buffer): Promise<void> => {
   }
 };
 
+const remove = async (userId: AppUserId): Promise<void> => {
+  const user = await appUserRepository.findById(userId);
+  if (!user) throw new NotFoundError('app_user', userId);
+
+  // No picture to remove.
+  if (!user.picture_key) return;
+
+  // Clear the database reference first.
+  const updatedUser = await appUserRepository.updatePictureKey(
+    userId,
+    null,
+    user.picture_key
+  );
+
+  if (!updatedUser) {
+    throw new ConflictError(
+      'User was deleted or profile picture changed during deletion'
+    );
+  }
+
+  // The picture is no longer referenced by the user.
+  try {
+    await s3Service.deleteObject(user.picture_key);
+  } catch (cleanupError) {
+    console.error('Failed to delete profile picture from S3:', cleanupError);
+  }
+};
+
 export const appUserPictureService = {
   getPictureUrl,
   upload,
+  remove,
 };

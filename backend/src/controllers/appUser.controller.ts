@@ -40,6 +40,12 @@ const uploadMyPicture: RequestHandler = async (req, res) => {
   res.status(204).end();
 };
 
+const deleteMyPicture: RequestHandler = async (req, res) => {
+  console.log('[DELETE] /api/v1/users/me/picture');
+  await appUserPictureService.remove(req.user!.userId);
+  res.status(204).end();
+};
+
 const updateMe: RequestHandler<
   unknown,
   AppUserPublic,
@@ -117,6 +123,7 @@ export const appUserController = {
   getMe,
   getMyPictureUrl,
   uploadMyPicture,
+  deleteMyPicture,
   updateMe,
   deleteMe,
   getAll,
