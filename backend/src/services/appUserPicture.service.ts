@@ -5,15 +5,40 @@ import { AppUserId } from '../types/appUser.types';
 import { processProfilePicture } from './storage/profilePicture.service';
 import { s3Service } from './storage/s3.service';
 
-const upload = async (userId: AppUserId, input: Buffer): Promise<void> => {
-  const user = await appUserRepository.findById(userId);
+const PICTURE_URL_EXPIRATION_SECONDS = 15 * 60;
 
-  if (!user) {
-    throw new NotFoundError('app_user', userId);
+interface ProfilePictureUrl {
+  url: string | null;
+  expiresAt: string | null;
+}
+
+const getPictureUrl = async (userId: AppUserId): Promise<ProfilePictureUrl> => {
+  const user = await appUserRepository.findById(userId);
+  if (!user) throw new NotFoundError('app_user', userId);
+  if (!user.picture_key) {
+    return {
+      url: null,
+      expiresAt: null,
+    };
   }
 
-  const picture = await processProfilePicture(input);
+  const url = await s3Service.generatePresignedGetUrl(
+    user.picture_key,
+    PICTURE_URL_EXPIRATION_SECONDS
+  );
 
+  return {
+    url,
+    expiresAt: new Date(
+      Date.now() + PICTURE_URL_EXPIRATION_SECONDS * 1000
+    ).toISOString(),
+  };
+};
+
+const upload = async (userId: AppUserId, input: Buffer): Promise<void> => {
+  const user = await appUserRepository.findById(userId);
+  if (!user) throw new NotFoundError('app_user', userId);
+  const picture = await processProfilePicture(input);
   const key = `users/${userId}/profile/${randomUUID()}.webp`;
 
   await s3Service.uploadObject({
@@ -46,5 +71,6 @@ const upload = async (userId: AppUserId, input: Buffer): Promise<void> => {
 };
 
 export const appUserPictureService = {
+  getPictureUrl,
   upload,
 };

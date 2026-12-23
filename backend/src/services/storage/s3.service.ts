@@ -1,4 +1,9 @@
-import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import {
+  GetObjectCommand,
+  PutObjectCommand,
+  DeleteObjectCommand,
+} from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { s3Client } from '../../config/s3';
 import { env } from '../../config/env';
 
@@ -7,6 +12,20 @@ interface UploadObjectParams {
   body: Buffer;
   contentType: string;
 }
+
+const generatePresignedGetUrl = async (
+  key: string,
+  expiresIn: number
+): Promise<string> => {
+  const command = new GetObjectCommand({
+    Bucket: env.S3_BUCKET_NAME,
+    Key: key,
+  });
+
+  return getSignedUrl(s3Client, command, {
+    expiresIn,
+  });
+};
 
 const uploadObject = async ({
   key,
@@ -33,6 +52,7 @@ const deleteObject = async (key: string): Promise<void> => {
 };
 
 export const s3Service = {
+  generatePresignedGetUrl,
   uploadObject,
   deleteObject,
 };

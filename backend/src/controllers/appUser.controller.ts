@@ -22,6 +22,15 @@ const getMe: RequestHandler<unknown, AppUserPublic, unknown, unknown> = async (
   res.status(200).json(currentUser);
 };
 
+const getMyPictureUrl: RequestHandler = async (req, res) => {
+  console.log('[GET] /api/v1/users/me/picture-url');
+  const pictureUrl = await appUserPictureService.getPictureUrl(
+    req.user!.userId
+  );
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(200).json(pictureUrl);
+};
+
 const uploadMyPicture: RequestHandler = async (req, res) => {
   if (!req.file) {
     throw new AppError(400, 'A profile picture is required.');
@@ -106,6 +115,7 @@ const deleteById: RequestHandler<
 
 export const appUserController = {
   getMe,
+  getMyPictureUrl,
   uploadMyPicture,
   updateMe,
   deleteMe,

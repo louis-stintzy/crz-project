@@ -14,6 +14,7 @@ appUserRoutes.use(checkAuth());
 
 // ----- Routes "self" -----
 appUserRoutes.get('/me', appUserController.getMe);
+appUserRoutes.get('/me/picture-url', appUserController.getMyPictureUrl);
 appUserRoutes.post(
   '/me/picture',
   uploadProfilePicture,
